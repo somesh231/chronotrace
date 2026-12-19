@@ -6,31 +6,29 @@ import {
 } from 'react-router-dom';
 
 import DashboardLayout from './layouts/DashboardLayout';
+
 import Dashboard from './pages/Dashboard';
+import RequestTraces from './pages/RequestTraces';
+import TraceDetails from './pages/TraceDetails';
 
 function ComingSoon({
                         title
                     }: {
-    title: string
+    title: string;
 }) {
 
     return (
 
         <div className="
-            bg-slate-900
-            border border-slate-800
+            bg-slate-900 border border-slate-800
             rounded-xl p-8
         ">
 
-            <h1 className="
-                text-2xl font-bold text-white
-            ">
+            <h1 className="text-2xl font-bold text-white">
                 {title}
             </h1>
 
-            <p className="
-                text-slate-400 mt-3
-            ">
+            <p className="text-slate-400 mt-3">
                 This module will be implemented
                 in an upcoming development stage.
             </p>
@@ -57,9 +55,12 @@ export default function App() {
 
                     <Route
                         path="traces"
-                        element={
-                            <ComingSoon title="Request Traces" />
-                        }
+                        element={<RequestTraces />}
+                    />
+
+                    <Route
+                        path="traces/:traceId"
+                        element={<TraceDetails />}
                     />
 
                     <Route
