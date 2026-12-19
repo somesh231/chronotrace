@@ -11,6 +11,10 @@ import Dashboard from './pages/Dashboard';
 import RequestTraces from './pages/RequestTraces';
 import TraceDetails from './pages/TraceDetails';
 
+import Endpoints from './pages/Endpoints';
+import Bottlenecks from './pages/Bottlenecks';
+import QueueMonitor from './pages/QueueMonitor';
+
 function ComingSoon({
                         title
                     }: {
@@ -65,23 +69,17 @@ export default function App() {
 
                     <Route
                         path="endpoints"
-                        element={
-                            <ComingSoon title="Endpoint Analytics" />
-                        }
+                        element={<Endpoints />}
                     />
 
                     <Route
                         path="bottlenecks"
-                        element={
-                            <ComingSoon title="Method Bottlenecks" />
-                        }
+                        element={<Bottlenecks />}
                     />
 
                     <Route
                         path="queue"
-                        element={
-                            <ComingSoon title="Queue Monitoring" />
-                        }
+                        element={<QueueMonitor />}
                     />
 
                     <Route
