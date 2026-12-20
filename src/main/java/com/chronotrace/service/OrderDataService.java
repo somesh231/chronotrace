@@ -7,10 +7,21 @@ import java.util.List;
 @Service
 public class OrderDataService {
 
-    public List<String> fetchOrders()
-            throws InterruptedException {
+    public List<String> fetchOrders() {
 
-        Thread.sleep(700);
+        try {
+
+            Thread.sleep(200);
+
+        } catch (InterruptedException exception) {
+
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException(
+                    "Order fetching interrupted",
+                    exception
+            );
+        }
 
         return List.of(
                 "Order-101",
