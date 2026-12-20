@@ -2,6 +2,7 @@ package com.chronotrace.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -10,22 +11,13 @@ import java.time.Duration;
 public class ReplayConfig {
 
     @Bean
+    @Primary
     public HttpClient replayHttpClient() {
 
         return HttpClient.newBuilder()
-
-                .connectTimeout(
-                        Duration.ofSeconds(5)
-                )
-
-                .followRedirects(
-                        HttpClient.Redirect.NEVER
-                )
-
-                .version(
-                        HttpClient.Version.HTTP_1_1
-                )
-
+                .connectTimeout(Duration.ofSeconds(5))
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .version(HttpClient.Version.HTTP_1_1)
                 .build();
     }
 }
