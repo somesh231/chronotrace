@@ -11,15 +11,16 @@ public class OrderDataService {
 
         try {
 
+            // Intentionally introduce a performance regression.
             Thread.sleep(200);
 
-        } catch (InterruptedException exception) {
+        } catch (InterruptedException e) {
 
             Thread.currentThread().interrupt();
 
-            throw new IllegalStateException(
+            throw new RuntimeException(
                     "Order fetching interrupted",
-                    exception
+                    e
             );
         }
 
