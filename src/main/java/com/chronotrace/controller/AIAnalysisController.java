@@ -1,10 +1,12 @@
 package com.chronotrace.controller;
 
+import com.chronotrace.dto.ai.AIPrompt;
 import com.chronotrace.dto.ai.TraceEvidence;
 import com.chronotrace.dto.ai.RootCauseReport;
 
 import com.chronotrace.service.ai.EvidenceCollectionService;
 import com.chronotrace.service.ai.RootCauseAnalysisService;
+import com.chronotrace.service.ai.PromptBuilderService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,6 +24,8 @@ public class AIAnalysisController {
     private final EvidenceCollectionService evidenceCollectionService;
 
     private final RootCauseAnalysisService rootCauseAnalysisService;
+
+    private final PromptBuilderService promptBuilderService;
 
 
     @GetMapping("/evidence/{traceId}")
@@ -51,5 +55,28 @@ public class AIAnalysisController {
                 benchmarkId
 
         );
+    }
+
+
+    @GetMapping("/prompt-preview")
+    public AIPrompt previewPrompt(
+
+            @RequestParam("baselineId") String baselineId,
+
+            @RequestParam("benchmarkId") String benchmarkId
+
+    ) {
+
+        RootCauseReport report =
+                rootCauseAnalysisService.analyseRegression(
+
+                        baselineId,
+
+                        benchmarkId
+
+                );
+
+
+        return promptBuilderService.buildPrompt(report);
     }
 }
