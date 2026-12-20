@@ -1,24 +1,36 @@
 import {
+
     BrowserRouter,
     Routes,
     Route,
     Navigate
+
 } from 'react-router-dom';
 
 import DashboardLayout from './layouts/DashboardLayout';
 
 import Dashboard from './pages/Dashboard';
+
 import RequestTraces from './pages/RequestTraces';
+
 import TraceDetails from './pages/TraceDetails';
 
 import Endpoints from './pages/Endpoints';
+
 import Bottlenecks from './pages/Bottlenecks';
+
 import QueueMonitor from './pages/QueueMonitor';
 
+import Replay from './pages/Replay';
+
 function ComingSoon({
+
                         title
+
                     }: {
+
     title: string;
+
 }) {
 
     return (
@@ -29,17 +41,22 @@ function ComingSoon({
         ">
 
             <h1 className="text-2xl font-bold text-white">
+
                 {title}
+
             </h1>
 
             <p className="text-slate-400 mt-3">
+
                 This module will be implemented
                 in an upcoming development stage.
+
             </p>
 
         </div>
 
     );
+
 }
 
 export default function App() {
@@ -84,21 +101,27 @@ export default function App() {
 
                     <Route
                         path="replay"
-                        element={
-                            <ComingSoon title="Request Replay" />
-                        }
+                        element={<Replay />}
                     />
 
                     <Route
+
                         path="ai-analysis"
+
                         element={
                             <ComingSoon title="AI Analysis" />
                         }
+
                     />
 
                     <Route
+
                         path="*"
-                        element={<Navigate to="/" replace />}
+
+                        element={
+                            <Navigate to="/" replace />
+                        }
+
                     />
 
                 </Route>
@@ -108,4 +131,5 @@ export default function App() {
         </BrowserRouter>
 
     );
+
 }
