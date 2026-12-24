@@ -4,15 +4,21 @@ import com.chronotrace.dto.ai.AIPrompt;
 import com.chronotrace.dto.ai.TraceEvidence;
 import com.chronotrace.dto.ai.RootCauseReport;
 import com.chronotrace.dto.ai.AIAnalysisResult;
+import com.chronotrace.dto.ai.AIAnalysisHistoryResponse;
+import com.chronotrace.dto.ai.AIUsageStats;
 
 import com.chronotrace.service.ai.EvidenceCollectionService;
 import com.chronotrace.service.ai.RootCauseAnalysisService;
 import com.chronotrace.service.ai.PromptBuilderService;
 import com.chronotrace.service.ai.AIAnalysisService;
+import com.chronotrace.service.ai.AIAnalysisHistoryService;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/ai")
@@ -26,6 +32,8 @@ public class AIAnalysisController {
     private final PromptBuilderService promptBuilderService;
 
     private final AIAnalysisService aiAnalysisService;
+
+    private final AIAnalysisHistoryService historyService;
 
 
     @GetMapping("/evidence/{traceId}")
@@ -77,7 +85,6 @@ public class AIAnalysisController {
 
                 );
 
-
         return promptBuilderService.buildPrompt(report);
     }
 
@@ -87,7 +94,13 @@ public class AIAnalysisController {
 
             @RequestParam("baselineId") String baselineId,
 
-            @RequestParam("benchmarkId") String benchmarkId
+            @RequestParam("benchmarkId") String benchmarkId,
+
+            @RequestParam(
+                    name = "forceRefresh",
+                    defaultValue = "false"
+            )
+            boolean forceRefresh
 
     ) {
 
@@ -95,8 +108,62 @@ public class AIAnalysisController {
 
                 baselineId,
 
+                benchmarkId,
+
+                forceRefresh
+
+        );
+    }
+
+
+    @GetMapping("/history")
+    public List<AIAnalysisHistoryResponse> getHistory() {
+
+        return historyService.getHistory();
+    }
+
+
+    @GetMapping("/history/{analysisId}")
+    public AIAnalysisResult getAnalysis(
+
+            @PathVariable("analysisId") String analysisId
+
+    ) {
+
+        return historyService.getAnalysis(analysisId);
+    }
+
+
+    @GetMapping("/history/benchmark/{benchmarkId}")
+    public List<AIAnalysisHistoryResponse> getBenchmarkHistory(
+
+            @PathVariable("benchmarkId") String benchmarkId
+
+    ) {
+
+        return historyService.getHistoryByBenchmark(
+
                 benchmarkId
 
         );
+    }
+
+
+    @GetMapping("/usage")
+    public AIUsageStats getUsageStats() {
+
+        return historyService.getUsageStats();
+    }
+
+
+    @DeleteMapping("/cache/{analysisId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void invalidateCache(
+
+            @PathVariable("analysisId") String analysisId
+
+    ) {
+
+        historyService.invalidateCache(analysisId);
     }
 }

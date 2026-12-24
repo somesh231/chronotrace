@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -34,6 +35,12 @@ public class AIAnalysisService {
 
     private final GeminiConfig geminiConfig;
 
+    private final AICacheKeyGenerator cacheKeyGenerator;
+
+    private final AIAnalysisHistoryService historyService;
+
+
+    // Preserve compatibility with existing callers.
 
     public AIAnalysisResult generateAnalysis(
 
@@ -43,7 +50,35 @@ public class AIAnalysisService {
 
     ) {
 
-        // Step 1: Generate deterministic evidence.
+        return generateAnalysis(
+
+                baselineId,
+
+                benchmarkId,
+
+                false
+
+        );
+    }
+
+
+    // Synchronization prevents duplicate generation
+    // within a single running application instance.
+
+    public synchronized AIAnalysisResult generateAnalysis(
+
+            String baselineId,
+
+            String benchmarkId,
+
+            boolean forceRefresh
+
+    ) {
+
+        long startTime = System.nanoTime();
+
+
+        // Step 1: Collect current deterministic evidence.
 
         RootCauseReport report =
 
@@ -56,18 +91,110 @@ public class AIAnalysisService {
                 );
 
 
-        // Step 2: Generate the sanitized AI prompt.
+        // Step 2: Build the prompt.
 
         AIPrompt prompt =
 
                 promptBuilderService.buildPrompt(report);
 
 
-        // Step 3: Call Gemini and validate its response.
+        // Step 3: Generate the cache key.
+
+        String cacheKey =
+
+                cacheKeyGenerator.generateKey(
+
+                        baselineId,
+
+                        benchmarkId,
+
+                        prompt
+
+                );
+
+
+        // Step 4: Check persistent cache.
+
+        if (!forceRefresh) {
+
+            Optional<AIAnalysisResult> cachedResult =
+
+                    historyService.findCachedAnalysis(cacheKey);
+
+
+            if (cachedResult.isPresent()) {
+
+                long elapsedTime =
+
+                        (System.nanoTime() - startTime)
+
+                                / 1_000_000;
+
+
+                log.info(
+
+                        "AI cache HIT. Analysis ID: {}, "
+                                + "processing time: {} ms",
+
+                        cachedResult.get().analysisId(),
+
+                        elapsedTime
+
+                );
+
+
+                return cachedResult.get();
+            }
+        }
+
+
+        log.info(
+
+                "AI cache {}. Benchmark ID: {}",
+
+                forceRefresh ? "BYPASSED" : "MISS",
+
+                benchmarkId
+
+        );
+
+
+        // Step 5: Generate a new AI report.
+
+        AIAnalysisResult result =
+
+                executeAIAnalysis(report, prompt);
+
+
+        // Step 6: Persist the report.
+
+        return historyService.saveAnalysis(
+
+                baselineId,
+
+                benchmarkId,
+
+                cacheKey,
+
+                result
+
+        );
+    }
+
+
+    private AIAnalysisResult executeAIAnalysis(
+
+            RootCauseReport report,
+
+            AIPrompt prompt
+
+    ) {
+
+        GeminiResult geminiResult = null;
 
         try {
 
-            GeminiResult result =
+            geminiResult =
 
                     geminiClient.generateAnalysis(prompt);
 
@@ -76,7 +203,7 @@ public class AIAnalysisService {
 
                     aiResponseValidator.validate(
 
-                            result.generatedText(),
+                            geminiResult.generatedText(),
 
                             report
 
@@ -91,19 +218,19 @@ public class AIAnalysisService {
 
                     "GOOGLE_GEMINI",
 
-                    result.model(),
+                    geminiResult.model(),
 
                     "COMPLETED",
 
                     prompt.promptVersion(),
 
-                    result.inputTokens(),
+                    geminiResult.inputTokens(),
 
-                    result.outputTokens(),
+                    geminiResult.outputTokens(),
 
-                    result.totalTokens(),
+                    geminiResult.totalTokens(),
 
-                    result.responseTime(),
+                    geminiResult.responseTime(),
 
                     null,
 
@@ -133,7 +260,9 @@ public class AIAnalysisService {
 
                     prompt,
 
-                    exception.getErrorCode()
+                    exception.getErrorCode(),
+
+                    geminiResult
 
             );
         }
@@ -146,7 +275,9 @@ public class AIAnalysisService {
 
             AIPrompt prompt,
 
-            String reason
+            String reason,
+
+            GeminiResult attemptedResult
 
     ) {
 
@@ -253,13 +384,29 @@ public class AIAnalysisService {
 
                 prompt.promptVersion(),
 
-                null,
+                attemptedResult == null
 
-                null,
+                        ? null
 
-                null,
+                        : attemptedResult.inputTokens(),
 
-                null,
+                attemptedResult == null
+
+                        ? null
+
+                        : attemptedResult.outputTokens(),
+
+                attemptedResult == null
+
+                        ? null
+
+                        : attemptedResult.totalTokens(),
+
+                attemptedResult == null
+
+                        ? null
+
+                        : attemptedResult.responseTime(),
 
                 reason,
 
