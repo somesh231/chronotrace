@@ -1,0 +1,128 @@
+name: chronotrace
+
+services:
+
+  # ==============================
+  # PostgreSQL Database
+  # ==============================
+  postgres:
+    image: postgres:18
+    container_name: chronotrace-postgres
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-chronotrace}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Database password required}
+
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+
+    volumes:
+      - postgres-data:/var/lib/postgresql
+
+    networks:
+      - chronotrace-network
+
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+    restart: unless-stopped
+
+
+  # ==============================
+  # Spring Boot Backend
+  # ==============================
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: chronotrace-backend:1.0
+    container_name: chronotrace-backend
+
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-chronotrace}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Database password required}
+
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Database password required}
+      DB_DDL_AUTO: ${DB_DDL_AUTO:-update}
+
+      GEMINI_ENABLED: ${GEMINI_ENABLED:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+
+      SERVER_PORT: 8080
+
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8081}:8080"
+
+    networks:
+      - chronotrace-network
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+    mem_limit: 1g
+
+    restart: unless-stopped
+
+
+  # ==============================
+  # React Frontend
+  # ==============================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+    image: chronotrace-frontend:1.0
+    container_name: chronotrace-frontend
+
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+
+    networks:
+      - chronotrace-network
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1/health || exit 1" ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    restart: unless-stopped
+
+
+# ==============================
+# Persistent Storage
+# ==============================
+volumes:
+  postgres-data:
+    external: true
+    name: chronotrace-postgres-data
+
+
+# ==============================
+# Application Network
+# ==============================
+networks:
+  chronotrace-network:
+    driver: bridge

@@ -34,3 +34,8 @@ Thumbs.db
 # React frontend (future)
 node_modules/
 dist/
+
+# Database backups
+backup/
+*.backup
+*.dump
